@@ -1,0 +1,8 @@
+{
+  "name": "claude-model-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "workbench": "node workbench/server.mjs"
+  }
+}

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111827"><title>Model Workbench</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#0b1020;color:#e5e7eb}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#172554 0,#0b1020 48%);display:flex;justify-content:center;padding:18px}
+main{width:min(100%,920px);display:flex;flex-direction:column;gap:14px}.top,.panel,.chat{background:#111827eF;border:1px solid #293449;border-radius:18px;padding:16px;box-shadow:0 12px 40px #0003}
+h1{font-size:22px;margin:0 0 5px}.sub,.hint{color:#9ca3af;font-size:13px;line-height:1.7}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+label{font-size:13px;color:#cbd5e1;display:flex;flex-direction:column;gap:6px}
+select,textarea,button{font:inherit;border-radius:11px;border:1px solid #374151;background:#0b1220;color:#f9fafb;padding:11px}
+.status{font-size:12px;margin-top:9px;color:#fbbf24}.status.ok{color:#86efac}
+.chat{min-height:48vh;display:flex;flex-direction:column;gap:12px;overflow:auto}
+.msg{max-width:92%;padding:12px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.user{align-self:flex-start;background:#1d4ed8}.assistant{align-self:flex-end;background:#263244}
+.composer{display:flex;gap:9px}.composer textarea{flex:1;min-height:62px;max-height:180px;resize:vertical}
+button{cursor:pointer;background:#2563eb;border:0;font-weight:650;padding-inline:20px}button:disabled{opacity:.5;cursor:wait}
+.foot{font-size:12px;color:#94a3b8;line-height:1.7}
+@media(max-width:600px){body{padding:9px}.controls{grid-template-columns:1fr}.composer{flex-direction:column}.composer button{min-height:45px}.chat{min-height:45vh}}
+</style>
+</head>
+<body><main>
+<section class="top">
+<h1>مختبر النماذج الذكية</h1>
+<div class="sub">واجهة محادثة لخوادم API المتوافقة مع OpenAI · المفتاح يبقى على الخادم ولا يُرسل إلى المتصفح</div>
+<div class="controls">
+<label>النموذج<select id="model"><option value="">جارٍ تحميل النماذج…</option></select></label>
+<label>درجة الإبداع <select id="temp"><option value="0.2">منخفضة — دقة</option><option value="0.7" selected>متوازنة</option><option value="1">مرتفعة — إبداع</option></select></label>
+</div>
+<div id="status" class="status">جارٍ فحص إعدادات الاتصال…</div>
+</section>
+<section id="chat" class="chat" aria-live="polite">
+<div class="msg assistant">مرحباً! اختر نموذجاً واكتب رسالتك. هذه نسخة أولية للمحادثة النصية.</div>
+</section>
+<section class="panel">
+<div class="composer"><textarea id="prompt" placeholder="اكتب رسالتك هنا… (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea><button id="send">إرسال</button></div>
+<div class="foot">تنبيه: هذه النسخة تدعم المحادثة النصية عبر /v1/chat/completions فقط. لا تنفّذ أوامر على ملفاتك ولا تشغّل أدوات النموذج بعد. اجعل منفذ Codespaces خاصاً ولا تشارك رابطه علناً.</div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id), chat=$("chat"), messages=[];
+function bubble(role,text){const el=document.createElement("div");el.className="msg "+role;el.textContent=text;chat.append(el);chat.scrollTop=chat.scrollHeight;return el}
+async function init(){
+ try{
+  const cfg=await fetch("/api/config").then(r=>r.json());
+  $("status").textContent=cfg.configured?"متصل من جهة الخادم · "+cfg.baseUrl:"لم يُضف مفتاح API بعد. أضف OPENAI_API_KEY إلى Codespaces Secrets.";
+  $("status").className="status "+(cfg.configured?"ok":"");
+  if(!cfg.configured)return;
+  const r=await fetch("/api/models"), data=await r.json();
+  if(!r.ok)throw new Error(data?.error?.message||"تعذر جلب النماذج");
+  const models=(data.data||[]).map(x=>x.id).filter(Boolean);
+  $("model").replaceChildren(...models.map(id=>{const o=document.createElement("option");o.value=id;o.textContent=id;return o}));
+  if(cfg.defaultModel && models.includes(cfg.defaultModel))$("model").value=cfg.defaultModel;
+  if(!models.length){const o=document.createElement("option");o.value=cfg.defaultModel;o.textContent=cfg.defaultModel||"لم يُرجع الخادم قائمة نماذج";$("model").append(o)}
+ }catch(e){$("status").textContent="تعذر الاتصال: "+e.message}
+}
+async function send(){
+ const text=$("prompt").value.trim(),model=$("model").value;
+ if(!text||!model)return;
+ $("prompt").value="";messages.push({role:"user",content:text});bubble("user",text);
+ const btn=$("send");btn.disabled=true;btn.textContent="يُفكّر…";const pending=bubble("assistant","جارٍ انتظار الرد…");
+ try{
+  const r=await fetch("/api/chat/completions",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({model,messages,temperature:Number($("temp").value)})});
+  const data=await r.json();if(!r.ok)throw new Error(data?.error?.message||"HTTP "+r.status);
+  const answer=data.choices?.[0]?.message?.content;
+  if(typeof answer!=="string")throw new Error("استجابة غير متوقعة من المزود");
+  pending.textContent=answer;messages.push({role:"assistant",content:answer});
+ }catch(e){pending.textContent="حدث خطأ: "+e.message;messages.pop()}
+ finally{btn.disabled=false;btn.textContent="إرسال";$("prompt").focus()}
+}
+$("send").addEventListener("click",send);
+$("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send()}});
+init();
+</script></body></html>
