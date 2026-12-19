@@ -1,5 +1,5 @@
 {
-  "name": "Claude Code Workspace",
+  "name": "Claude Code + Model Workbench",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
   "features": {
     "ghcr.io/devcontainers/features/node:1": {
@@ -34,7 +34,13 @@
     "welcome": "bash .devcontainer/welcome.sh"
   },
   "remoteUser": "vscode",
-  "forwardPorts": [],
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "Model Workbench",
+      "onAutoForward": "notify"
+    }
+  },
   "hostRequirements": {
     "cpus": 2,
     "memory": "4gb"
