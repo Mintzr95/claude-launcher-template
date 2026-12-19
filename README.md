@@ -1,24 +1,25 @@
 # Claude Code + Model Workbench
 
-A cloud development workspace with Claude Code CLI and a separate browser-based chat playground for OpenAI-compatible model APIs.
+A cloud development workspace with Claude Code CLI and a separate browser-based chat playground for the Bansos API endpoint.
 
 ## Start the model playground
 
-1. Add `OPENAI_BASE_URL` and `OPENAI_API_KEY` as **Codespaces Secrets**. Optionally add `OPENAI_MODEL`. Never commit a real API key.
-2. Restart the Codespace after changing secrets.
-3. Run:
+1. The workbench is preconfigured with `OPENAI_BASE_URL=https://bansos.gratis/v1`.
+2. Add your private `OPENAI_API_KEY` as a **Codespaces Secret**. Optionally add `OPENAI_MODEL` with a model ID returned by the provider.
+3. Restart the Codespace after changing secrets.
+4. Run:
 
    ```bash
    npm run workbench
    ```
 
-4. Open the forwarded **port 3000**. Keep its visibility **Private**.
+5. Open the forwarded **port 3000**. Keep its visibility **Private**.
 
 Detailed configuration and compatibility notes: [workbench/README.md](workbench/README.md).
 
 ## Claude Code
 
-The existing Claude Code CLI setup remains available. Run `claude` in the terminal and follow its supported sign-in/API configuration. The custom OpenAI-compatible endpoint used by the Model Workbench is not automatically applied to Claude Code.
+The existing Claude Code CLI setup remains available. Run `claude` in the terminal and follow its supported sign-in/API configuration. The custom endpoint used by the Model Workbench is not automatically applied to Claude Code.
 
 ## Manual Codespaces usage
 
@@ -26,4 +27,4 @@ Click **Code → Codespaces → Create codespace on feature/multi-model-workbenc
 
 ## Important limitations
 
-The Model Workbench currently supports text chat through `/v1/models` and `/v1/chat/completions`. It does not yet execute tools, edit files, run shell commands, or provide a multi-step coding agent. Provider compatibility must be verified against its documentation and a live test.
+The Model Workbench currently supports text chat through `/v1/models` and `/v1/chat/completions`. The Bansos endpoint has been entered as the default but still needs a live compatibility test after you add your key. The workbench does not yet execute tools, edit files, run shell commands, or provide a multi-step coding agent.
