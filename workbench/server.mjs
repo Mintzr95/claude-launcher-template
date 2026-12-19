@@ -1,10 +1,11 @@
 import http from "node:http";
 import { readFile } from "node:fs/promises";
-import { extname, join, normalize } from "node:path";
+import { extname, normalize } from "node:path";
 
 const root = new URL("./public/", import.meta.url);
 const port = Number(process.env.PORT || 3000);
-const baseUrl = (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").replace(/\/+$/, "");
+// Bansos endpoint supplied by the user; override with OPENAI_BASE_URL if needed.
+const baseUrl = (process.env.OPENAI_BASE_URL || "https://bansos.gratis/v1").replace(/\/+$/, "");
 const apiKey = process.env.OPENAI_API_KEY || "";
 const defaultModel = process.env.OPENAI_MODEL || "";
 
@@ -28,9 +29,9 @@ async function proxy(path, options = {}) {
     headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json", ...(options.headers || {}) },
     signal: AbortSignal.timeout(120_000)
   });
-  const text = await response.text();
+  const responseText = await response.text();
   let data;
-  try { data = JSON.parse(text); } catch { data = { error: { message: text.slice(0, 1200) || response.statusText } }; }
+  try { data = JSON.parse(responseText); } catch { data = { error: { message: responseText.slice(0, 1200) || response.statusText } }; }
   return { ok: response.ok, status: response.status, data };
 }
 
